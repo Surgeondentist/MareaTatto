@@ -115,8 +115,9 @@ const FRAG = `
     float drift = sin(u_time * 0.052) * 0.012;
     vec2 skyShift = vec2(drift, 0.0) + u_pointer * vec2(0.006, -0.006) * u_pointerActive;
     skyShift += (vec2(fbm(p * 1.5 + u_time * 0.02), fbm(p * 1.5 + 9.0)) - 0.5) * 0.006;
-    vec2 skyUV = coverUV(v_uv, u_paperAspect, 1.06, skyShift);
-    vec2 paintUV = coverUV(v_uv, u_underAspect, 1.10, -u_pointer * vec2(0.016, -0.016) * u_pointerActive);
+    // zoom 1.0 = object-cover fiel; sin upscale artificial que baja nitidez
+    vec2 skyUV = coverUV(v_uv, u_paperAspect, 1.0, skyShift);
+    vec2 paintUV = coverUV(v_uv, u_underAspect, 1.0, -u_pointer * vec2(0.012, -0.012) * u_pointerActive);
 
     vec3 sky = texture2D(u_sky, clamp(skyUV, 0.001, 0.999)).rgb;
     vec3 paint = texture2D(u_paint, clamp(paintUV, 0.001, 0.999)).rgb;
@@ -199,11 +200,13 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
   return sh
 }
 
+type LoadedTexture = { tex: WebGLTexture; aspect: number }
+
 function loadTexture(
   gl: WebGLRenderingContext,
   url: string,
   unit: number,
-): Promise<WebGLTexture> {
+): Promise<LoadedTexture> {
   return new Promise((resolve, reject) => {
     const tex = gl.createTexture()
     if (!tex) {
@@ -211,7 +214,7 @@ function loadTexture(
       return
     }
     const img = new Image()
-    img.crossOrigin = 'anonymous'
+    img.decoding = 'async'
     img.onload = () => {
       gl.activeTexture(gl.TEXTURE0 + unit)
       gl.bindTexture(gl.TEXTURE_2D, tex)
@@ -221,7 +224,11 @@ function loadTexture(
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
-      resolve(tex)
+      const aspect =
+        img.naturalWidth > 0 && img.naturalHeight > 0
+          ? img.naturalWidth / img.naturalHeight
+          : 1
+      resolve({ tex, aspect })
     }
     img.onerror = () => reject(new Error('Failed ' + url))
     img.src = url
@@ -319,8 +326,8 @@ export function createTornPaper(
   let firstPointer = false
 
   const handEnabled = Boolean(options.handSrc)
-  const paperAspect = options.paperAspect ?? 16 / 9
-  const underAspect = options.underAspect ?? 4 / 5
+  let paperAspect = options.paperAspect ?? 16 / 9
+  let underAspect = options.underAspect ?? 4 / 5
 
   function toShaderPoint(clientX: number, clientY: number) {
     const rect = canvas.getBoundingClientRect()
@@ -394,8 +401,8 @@ export function createTornPaper(
   window.addEventListener('pointerdown', onPointerDown, { passive: true })
 
   function resize() {
-    // Desktop only path: cap DPR for sharpness without overdraw
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25)
+    // DPR alto = nitidez real en pantallas Retina/HiDPI
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const w = canvas.clientWidth
     const h = canvas.clientHeight
     const bw = Math.max(1, Math.floor(w * dpr))
@@ -499,8 +506,11 @@ export function createTornPaper(
   }
 
   Promise.all(loads)
-    .then(() => {
+    .then((loaded) => {
       if (destroyed) return
+      // Aspectos reales de cada PNG (evita estirar / pixelar mal)
+      if (loaded[0]) paperAspect = loaded[0].aspect
+      if (loaded[1]) underAspect = loaded[1].aspect
       texturesReady = true
       openStart = performance.now() / 1000
       options.onReady?.()

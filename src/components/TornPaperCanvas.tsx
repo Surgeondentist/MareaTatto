@@ -5,37 +5,37 @@ type TornPaperCanvasProps = {
   paperSrc: string
   underSrc: string
   handSrc?: string
-  paperAspect?: number
-  underAspect?: number
   className?: string
   hint?: string
 }
 
-function isTouchDevice() {
-  if (typeof window === 'undefined') return true
-  return (
-    window.matchMedia('(max-width: 1023px)').matches ||
-    window.matchMedia('(pointer: coarse)').matches ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    (navigator.maxTouchPoints ?? 0) > 0
-  )
-}
-
-function usePreferStaticHero() {
-  const [staticHero, setStaticHero] = useState(isTouchDevice)
+/** Solo móvil estrecho / reduced-motion. Desktop (aunque tenga touch) usa WebGL. */
+function useMobileStaticHero() {
+  const [mobile, setMobile] = useState(() => {
+    if (typeof window === 'undefined') return true
+    return (
+      window.matchMedia('(max-width: 767px)').matches ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+  })
 
   useEffect(() => {
-    const sync = () => setStaticHero(isTouchDevice())
+    const mq = window.matchMedia('(max-width: 767px)')
+    const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setMobile(mq.matches || mqReduce.matches)
     sync()
-    const mq = window.matchMedia('(max-width: 1023px)')
     mq.addEventListener('change', sync)
-    return () => mq.removeEventListener('change', sync)
+    mqReduce.addEventListener('change', sync)
+    return () => {
+      mq.removeEventListener('change', sync)
+      mqReduce.removeEventListener('change', sync)
+    }
   }, [])
 
-  return staticHero
+  return mobile
 }
 
-/** Hero estático nítido (móvil / touch): sin WebGL, scroll libre. */
+/** Rasgado CSS nítido en móvil — object-cover, sin WebGL, sin capturar touch. */
 function StaticTornHero({
   paperSrc,
   underSrc,
@@ -45,13 +45,14 @@ function StaticTornHero({
 }) {
   return (
     <div
-      className="pointer-events-none absolute inset-0 overflow-hidden"
+      className="pointer-events-none absolute inset-0"
       aria-hidden="true"
+      style={{ contain: 'paint' }}
     >
       <img
         src={underSrc}
         alt=""
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover object-center"
         decoding="async"
         fetchPriority="high"
         draggable={false}
@@ -59,21 +60,27 @@ function StaticTornHero({
       <img
         src={paperSrc}
         alt=""
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover object-center"
         decoding="async"
+        fetchPriority="high"
         draggable={false}
         style={{
           WebkitMaskImage:
-            'radial-gradient(ellipse 42% 38% at 50% 48%, transparent 0%, transparent 42%, #000 58%)',
+            'radial-gradient(ellipse 48% 40% at 50% 46%, transparent 0%, transparent 38%, #000 56%, #000 100%)',
           maskImage:
-            'radial-gradient(ellipse 42% 38% at 50% 48%, transparent 0%, transparent 42%, #000 58%)',
+            'radial-gradient(ellipse 48% 40% at 50% 46%, transparent 0%, transparent 38%, #000 56%, #000 100%)',
         }}
       />
+      {/* Borde de papel */}
       <div
-        className="absolute left-1/2 top-1/2 h-[38%] w-[55%] -translate-x-1/2 -translate-y-1/2 rounded-[40%] opacity-40"
+        className="absolute left-1/2 top-[46%] h-[42%] w-[52%] -translate-x-1/2 -translate-y-1/2 rounded-[45%]"
         style={{
           boxShadow:
-            '0 0 0 2px rgba(251,250,246,0.55), 0 0 40px rgba(0,0,0,0.35) inset',
+            '0 0 0 1.5px rgba(251,250,246,0.65), inset 0 0 28px rgba(0,0,0,0.35)',
+          WebkitMaskImage:
+            'radial-gradient(ellipse 100% 100% at 50% 50%, transparent 62%, #000 78%)',
+          maskImage:
+            'radial-gradient(ellipse 100% 100% at 50% 50%, transparent 62%, #000 78%)',
         }}
       />
     </div>
@@ -84,8 +91,6 @@ export function TornPaperCanvas({
   paperSrc,
   underSrc,
   handSrc,
-  paperAspect,
-  underAspect,
   className = '',
   hint = 'Mueve para rasgar',
 }: TornPaperCanvasProps) {
@@ -93,10 +98,10 @@ export function TornPaperCanvas({
   const wrapRef = useRef<HTMLDivElement>(null)
   const [fallback, setFallback] = useState(false)
   const [hintGone, setHintGone] = useState(false)
-  const staticHero = usePreferStaticHero()
+  const mobileStatic = useMobileStaticHero()
 
   useEffect(() => {
-    if (staticHero) return
+    if (mobileStatic) return
     const canvas = canvasRef.current
     if (!canvas) return
 
@@ -104,17 +109,15 @@ export function TornPaperCanvas({
       paperSrc,
       underSrc,
       handSrc,
-      paperAspect,
-      underAspect,
       observeEl: wrapRef.current,
       onFallback: () => setFallback(true),
       onFirstPointer: () => setHintGone(true),
     })
 
     return () => handle.destroy()
-  }, [staticHero, paperSrc, underSrc, handSrc, paperAspect, underAspect])
+  }, [mobileStatic, paperSrc, underSrc, handSrc])
 
-  if (staticHero || fallback) {
+  if (mobileStatic || fallback) {
     return (
       <div
         ref={wrapRef}
@@ -128,12 +131,12 @@ export function TornPaperCanvas({
   return (
     <div
       ref={wrapRef}
-      className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+      className={`pointer-events-none absolute inset-0 ${className}`}
+      style={{ contain: 'paint' }}
     >
-      {/* pointer-events none: el scroll nunca queda atrapado; el motor escucha el mouse en window */}
       <canvas
         ref={canvasRef}
-        className="pointer-events-none h-full w-full"
+        className="pointer-events-none block h-full w-full"
         aria-hidden="true"
       />
       {hint ? (
