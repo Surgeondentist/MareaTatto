@@ -130,6 +130,12 @@ export function TornPaperCanvas({
         className="pointer-events-none block h-full w-full"
         aria-hidden="true"
       />
+      {/* Solo móvil: el dedo rasga arriba; el borde inferior queda libre para hacer scroll */}
+      <div
+        className="pointer-events-auto absolute inset-x-0 top-0 z-[2] md:hidden"
+        style={{ bottom: 'max(148px, 26%)', touchAction: 'none' }}
+        aria-hidden="true"
+      />
       {hint ? (
         <p
           className={`absolute bottom-8 left-1/2 z-[1] -translate-x-1/2 text-[11px] uppercase tracking-[0.14em] text-white transition-opacity duration-500 ${

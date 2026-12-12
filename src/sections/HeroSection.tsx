@@ -19,7 +19,7 @@ export function HeroSection() {
       <TornPaperCanvas
         paperSrc={PAPER_SRC}
         underSrc={UNDER_SRC}
-        hint="Mueve para rasgar"
+        hint="Rasga con el dedo · baja desde el borde"
       />
 
       <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-black/40 via-transparent to-[#0C0C0C]/90" />

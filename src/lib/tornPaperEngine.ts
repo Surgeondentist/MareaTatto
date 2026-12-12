@@ -1,5 +1,9 @@
 const MAX_TEARS = 18
 const TEAR_SPACING = 0.055
+const TOUCH_TEAR_SPACING = 0.1
+/** Franja inferior del hero: el dedo aquí hace scroll, no rasga. */
+const SCROLL_BAND_RATIO = 0.26
+const SCROLL_BAND_MIN = 148
 const TEAR_LIFE = 2.8
 const CLICK_LIFE = 4.2
 const OPEN_DELAY = 0.35
@@ -326,6 +330,7 @@ export function createTornPaper(
   let visible = true
   let destroyed = false
   let firstPointer = false
+  let touchMode: 'tear' | 'scroll' | null = null
 
   const handEnabled = Boolean(options.handSrc)
   let paperAspect = options.paperAspect ?? 16 / 9
@@ -357,8 +362,19 @@ export function createTornPaper(
     )
   }
 
+  function inScrollBand(clientY: number) {
+    const rect = canvas.getBoundingClientRect()
+    const band = Math.max(SCROLL_BAND_MIN, rect.height * SCROLL_BAND_RATIO)
+    return clientY > rect.bottom - band
+  }
+
   function onPointerMove(e: PointerEvent) {
-    // Touch incluido: listeners pasivos en window, el canvas no captura el gesto
+    if (e.pointerType === 'touch' && touchMode === 'scroll') {
+      pointer.active = 0
+      lastTearPos = null
+      return
+    }
+
     if (!isOverCanvas(e.clientX, e.clientY)) {
       pointer.active = 0
       lastTearPos = null
@@ -377,6 +393,9 @@ export function createTornPaper(
 
     if (reduced) return
 
+    const spacing =
+      e.pointerType === 'touch' ? TOUCH_TEAR_SPACING : TEAR_SPACING
+
     if (!lastTearPos) {
       lastTearPos = { x: pt.x, y: pt.y }
       addTear(pt.x, pt.y, TEAR_LIFE)
@@ -384,21 +403,34 @@ export function createTornPaper(
     }
     const dx = pt.x - lastTearPos.x
     const dy = pt.y - lastTearPos.y
-    if (Math.hypot(dx, dy) >= TEAR_SPACING) {
+    if (Math.hypot(dx, dy) >= spacing) {
       lastTearPos = { x: pt.x, y: pt.y }
       addTear(pt.x, pt.y, TEAR_LIFE)
     }
   }
 
   function onPointerDown(e: PointerEvent) {
+    if (e.pointerType === 'touch') {
+      const over = isOverCanvas(e.clientX, e.clientY)
+      touchMode = over && !inScrollBand(e.clientY) ? 'tear' : 'scroll'
+      if (touchMode === 'scroll') return
+    }
     if (reduced || !isOverCanvas(e.clientX, e.clientY)) return
+    if (e.pointerType === 'touch') return
     const pt = toShaderPoint(e.clientX, e.clientY)
     addTear(pt.x, pt.y, CLICK_LIFE)
   }
 
-  // Listeners en window + canvas pointer-events:none → el scroll nunca se atrapa
+  function onPointerUp() {
+    touchMode = null
+    pointer.active = 0
+    lastTearPos = null
+  }
+
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   window.addEventListener('pointerdown', onPointerDown, { passive: true })
+  window.addEventListener('pointerup', onPointerUp, { passive: true })
+  window.addEventListener('pointercancel', onPointerUp, { passive: true })
 
   function resize() {
     // DPR alto = nitidez real en pantallas Retina/HiDPI
@@ -534,6 +566,8 @@ export function createTornPaper(
       window.removeEventListener('resize', onResize)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
     },
   }
 }
