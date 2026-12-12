@@ -44,7 +44,8 @@ function MarqueeRow({
           src={src}
           alt=""
           loading="lazy"
-          className="h-[200px] w-[320px] shrink-0 rounded-2xl object-cover sm:h-[240px] sm:w-[380px] md:h-[270px] md:w-[420px]"
+          decoding="async"
+          className="h-[140px] w-[220px] shrink-0 rounded-xl object-cover sm:h-[200px] sm:w-[320px] sm:rounded-2xl md:h-[270px] md:w-[420px]"
         />
       ))}
     </div>
@@ -71,7 +72,7 @@ export function MarqueeSection() {
   return (
     <section
       ref={sectionRef}
-      className="overflow-hidden bg-[#0C0C0C] pb-10 pt-24 sm:pt-32 md:pt-40"
+      className="overflow-x-hidden bg-[#0C0C0C] pb-10 pt-16 sm:pt-32 md:pt-40"
       aria-hidden="true"
     >
       <div className="flex flex-col gap-3">

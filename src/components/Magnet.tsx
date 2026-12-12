@@ -23,6 +23,11 @@ export function Magnet({
   const activeRef = useRef(false)
 
   useEffect(() => {
+    const coarse =
+      window.matchMedia('(pointer: coarse)').matches ||
+      window.matchMedia('(max-width: 767px)').matches
+    if (coarse) return
+
     const onMove = (e: MouseEvent) => {
       const el = ref.current
       if (!el) return

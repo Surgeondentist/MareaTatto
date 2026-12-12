@@ -381,7 +381,8 @@ export function createTornPaper(
   canvas.addEventListener('pointerenter', onPointer, { passive: true })
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    // Desktop only path: cap DPR for sharpness without overdraw
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25)
     const w = canvas.clientWidth
     const h = canvas.clientHeight
     const bw = Math.max(1, Math.floor(w * dpr))

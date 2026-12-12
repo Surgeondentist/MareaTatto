@@ -70,15 +70,15 @@ function ProjectCard({
   const scale = useTransform(scrollYProgress, [0, 1], [1, targetScale])
 
   return (
-    <div ref={containerRef} className="h-[85vh]">
+    <div ref={containerRef} className="mb-8 min-h-0 md:mb-0 md:h-[85vh]">
       <motion.div
         style={{
           scale,
-          top: `calc(6rem + ${index * 28}px)`,
+          top: `calc(5rem + ${index * 28}px)`,
         }}
-        className="sticky"
+        className="relative md:sticky"
       >
-        <article className="rounded-[40px] border-2 border-[#D7E2EA] bg-[#0C0C0C] p-4 sm:rounded-[50px] sm:p-6 md:rounded-[60px] md:p-8">
+        <article className="rounded-[24px] border-2 border-[#D7E2EA] bg-[#0C0C0C] p-3 sm:rounded-[40px] sm:p-4 md:rounded-[60px] md:p-8">
           <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex flex-wrap items-end gap-4 sm:gap-6">
               <span
@@ -102,21 +102,23 @@ function ProjectCard({
             <LiveProjectButton href="#voces" label="Ver voces" />
           </div>
 
-          <div className="flex gap-3 sm:gap-4 md:gap-5">
-            <div className="flex w-[40%] flex-col gap-3 sm:gap-4">
+          <div className="flex gap-2 sm:gap-4 md:gap-5">
+            <div className="flex w-[40%] flex-col gap-2 sm:gap-4">
               <img
                 src={project.images.col1Top}
                 alt=""
                 loading="lazy"
-                className="w-full rounded-[40px] object-cover sm:rounded-[50px] md:rounded-[60px]"
-                style={{ height: 'clamp(130px, 16vw, 230px)' }}
+                decoding="async"
+                className="w-full rounded-[20px] object-cover sm:rounded-[40px] md:rounded-[60px]"
+                style={{ height: 'clamp(100px, 16vw, 230px)' }}
               />
               <img
                 src={project.images.col1Bottom}
                 alt=""
                 loading="lazy"
-                className="w-full rounded-[40px] object-cover sm:rounded-[50px] md:rounded-[60px]"
-                style={{ height: 'clamp(160px, 22vw, 340px)' }}
+                decoding="async"
+                className="w-full rounded-[20px] object-cover sm:rounded-[40px] md:rounded-[60px]"
+                style={{ height: 'clamp(120px, 22vw, 340px)' }}
               />
             </div>
             <div className="w-[60%]">
@@ -124,7 +126,7 @@ function ProjectCard({
                 <LazyVideo
                   src={project.images.col2}
                   poster="/sanacion.png"
-                  className="h-full min-h-[300px] w-full rounded-[40px] object-cover sm:rounded-[50px] md:rounded-[60px]"
+                  className="h-full min-h-[200px] w-full rounded-[20px] object-cover sm:min-h-[300px] sm:rounded-[40px] md:rounded-[60px]"
                   aria-label={project.name}
                 />
               ) : (
@@ -132,7 +134,8 @@ function ProjectCard({
                   src={project.images.col2}
                   alt=""
                   loading="lazy"
-                  className="h-full min-h-full w-full rounded-[40px] object-cover sm:rounded-[50px] md:rounded-[60px]"
+                  decoding="async"
+                  className="h-full min-h-full w-full rounded-[20px] object-cover sm:rounded-[40px] md:rounded-[60px]"
                 />
               )}
             </div>
