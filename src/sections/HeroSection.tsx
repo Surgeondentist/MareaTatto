@@ -41,7 +41,7 @@ export function HeroSection() {
 
         <div className="px-3 pt-6 sm:px-4">
           <FadeIn delay={0.15} y={40}>
-            <h1 className="hero-heading max-w-full text-center text-[clamp(2.5rem,11vw,9rem)] font-black uppercase leading-[0.95] tracking-tight sm:text-left">
+            <h1 className="hero-heading w-full text-center text-[clamp(2.5rem,11vw,9rem)] font-black uppercase leading-[0.95] tracking-tight">
               <span className="block sm:inline">Marea</span>{' '}
               <span className="block sm:inline">Tattoo</span>
             </h1>
