@@ -9,7 +9,7 @@ export function AboutSection() {
   return (
     <section
       id="sobre"
-      className="relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-20 sm:px-8 md:px-10"
+      className="relative flex min-h-[100svh] items-center justify-center px-5 py-20 sm:px-8 md:px-10"
     >
       <FadeIn
         delay={0.1}

@@ -16,19 +16,17 @@ html {
 }
 
 body {
+  margin: 0;
   background: #0c0c0c;
   font-family: 'Kanit', sans-serif;
   color: #d7e2ea;
-  min-height: 100%;
-  /* No overflow-x en html/body: en iOS bloquea el scroll vertical */
 }
 
 #root {
   background: #0c0c0c;
   font-family: 'Kanit', sans-serif;
-  min-height: 100%;
   color: #d7e2ea;
-  overflow-x: clip;
+  min-height: 100%;
 }
 
 .hero-heading {
@@ -39,12 +37,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .motion-safe-only {
+    display: none !important;
   }
 }

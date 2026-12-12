@@ -5,17 +5,15 @@ export function HashScroll() {
   const { pathname, hash } = useLocation()
 
   useEffect(() => {
-    if (!hash) {
-      window.scrollTo(0, 0)
-      return
-    }
+    if (!hash) return
     const id = hash.replace('#', '')
     const el = document.getElementById(id)
-    if (el) {
-      requestAnimationFrame(() => {
-        el.scrollIntoView({ behavior: 'smooth' })
-      })
-    }
+    if (!el) return
+    // Espera un frame para que el layout móvil esté listo
+    const t = window.setTimeout(() => {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 50)
+    return () => window.clearTimeout(t)
   }, [pathname, hash])
 
   return null
