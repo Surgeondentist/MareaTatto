@@ -338,7 +338,25 @@ export function createTornPaper(
     if (tears.length > MAX_TEARS) tears.shift()
   }
 
-  function onPointer(e: PointerEvent) {
+  function isOverCanvas(clientX: number, clientY: number) {
+    const rect = canvas.getBoundingClientRect()
+    return (
+      clientX >= rect.left &&
+      clientX <= rect.right &&
+      clientY >= rect.top &&
+      clientY <= rect.bottom
+    )
+  }
+
+  function onPointerMove(e: PointerEvent) {
+    // Solo ratón fino: no interferir con touch/scroll
+    if (e.pointerType === 'touch') return
+    if (!isOverCanvas(e.clientX, e.clientY)) {
+      pointer.active = 0
+      lastTearPos = null
+      return
+    }
+
     const pt = toShaderPoint(e.clientX, e.clientY)
     pointer.x = pt.x
     pointer.y = pt.y
@@ -364,21 +382,16 @@ export function createTornPaper(
     }
   }
 
-  function onLeave() {
-    pointer.active = 0
-    lastTearPos = null
-  }
-
-  function onClick(e: PointerEvent) {
-    if (reduced) return
+  function onPointerDown(e: PointerEvent) {
+    if (e.pointerType === 'touch') return
+    if (reduced || !isOverCanvas(e.clientX, e.clientY)) return
     const pt = toShaderPoint(e.clientX, e.clientY)
     addTear(pt.x, pt.y, CLICK_LIFE)
   }
 
-  canvas.addEventListener('pointermove', onPointer, { passive: true })
-  canvas.addEventListener('pointerdown', onClick)
-  canvas.addEventListener('pointerleave', onLeave)
-  canvas.addEventListener('pointerenter', onPointer, { passive: true })
+  // Listeners en window + canvas pointer-events:none → el scroll nunca se atrapa
+  window.addEventListener('pointermove', onPointerMove, { passive: true })
+  window.addEventListener('pointerdown', onPointerDown, { passive: true })
 
   function resize() {
     // Desktop only path: cap DPR for sharpness without overdraw
@@ -509,10 +522,8 @@ export function createTornPaper(
       raf = 0
       io.disconnect()
       window.removeEventListener('resize', onResize)
-      canvas.removeEventListener('pointermove', onPointer)
-      canvas.removeEventListener('pointerdown', onClick)
-      canvas.removeEventListener('pointerleave', onLeave)
-      canvas.removeEventListener('pointerenter', onPointer)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerdown', onPointerDown)
     },
   }
 }

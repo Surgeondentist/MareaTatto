@@ -13,10 +13,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <HashScroll />
-      <div
-        className="min-h-screen bg-[#0C0C0C] font-kanit"
-        style={{ overflowX: 'clip' }}
-      >
+      <div className="min-h-screen overflow-x-clip bg-[#0C0C0C] font-kanit">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route

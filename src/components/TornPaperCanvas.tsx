@@ -11,32 +11,25 @@ type TornPaperCanvasProps = {
   hint?: string
 }
 
+function isTouchDevice() {
+  if (typeof window === 'undefined') return true
+  return (
+    window.matchMedia('(max-width: 1023px)').matches ||
+    window.matchMedia('(pointer: coarse)').matches ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    (navigator.maxTouchPoints ?? 0) > 0
+  )
+}
+
 function usePreferStaticHero() {
-  const [staticHero, setStaticHero] = useState(() => {
-    if (typeof window === 'undefined') return true
-    return (
-      window.matchMedia('(max-width: 767px)').matches ||
-      window.matchMedia('(pointer: coarse)').matches ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-  })
+  const [staticHero, setStaticHero] = useState(isTouchDevice)
 
   useEffect(() => {
-    const mqMobile = window.matchMedia('(max-width: 767px)')
-    const mqCoarse = window.matchMedia('(pointer: coarse)')
-    const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => {
-      setStaticHero(mqMobile.matches || mqCoarse.matches || mqReduce.matches)
-    }
+    const sync = () => setStaticHero(isTouchDevice())
     sync()
-    mqMobile.addEventListener('change', sync)
-    mqCoarse.addEventListener('change', sync)
-    mqReduce.addEventListener('change', sync)
-    return () => {
-      mqMobile.removeEventListener('change', sync)
-      mqCoarse.removeEventListener('change', sync)
-      mqReduce.removeEventListener('change', sync)
-    }
+    const mq = window.matchMedia('(max-width: 1023px)')
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
   }, [])
 
   return staticHero
@@ -51,19 +44,24 @@ function StaticTornHero({
   underSrc: string
 }) {
   return (
-    <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      aria-hidden="true"
+    >
       <img
         src={underSrc}
         alt=""
         className="absolute inset-0 h-full w-full object-cover"
         decoding="async"
         fetchPriority="high"
+        draggable={false}
       />
       <img
         src={paperSrc}
         alt=""
         className="absolute inset-0 h-full w-full object-cover"
         decoding="async"
+        draggable={false}
         style={{
           WebkitMaskImage:
             'radial-gradient(ellipse 42% 38% at 50% 48%, transparent 0%, transparent 42%, #000 58%)',
@@ -72,9 +70,10 @@ function StaticTornHero({
         }}
       />
       <div
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[38%] w-[55%] -translate-x-1/2 -translate-y-1/2 rounded-[40%] opacity-40"
+        className="absolute left-1/2 top-1/2 h-[38%] w-[55%] -translate-x-1/2 -translate-y-1/2 rounded-[40%] opacity-40"
         style={{
-          boxShadow: '0 0 0 2px rgba(251,250,246,0.55), 0 0 40px rgba(0,0,0,0.35) inset',
+          boxShadow:
+            '0 0 0 2px rgba(251,250,246,0.55), 0 0 40px rgba(0,0,0,0.35) inset',
         }}
       />
     </div>
@@ -117,23 +116,29 @@ export function TornPaperCanvas({
 
   if (staticHero || fallback) {
     return (
-      <div ref={wrapRef} className={`absolute inset-0 ${className}`}>
+      <div
+        ref={wrapRef}
+        className={`pointer-events-none absolute inset-0 ${className}`}
+      >
         <StaticTornHero paperSrc={paperSrc} underSrc={underSrc} />
       </div>
     )
   }
 
   return (
-    <div ref={wrapRef} className={`absolute inset-0 overflow-hidden ${className}`}>
+    <div
+      ref={wrapRef}
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+    >
+      {/* pointer-events none: el scroll nunca queda atrapado; el motor escucha el mouse en window */}
       <canvas
         ref={canvasRef}
-        className="h-full w-full cursor-crosshair"
-        style={{ touchAction: 'pan-y' }}
+        className="pointer-events-none h-full w-full"
         aria-hidden="true"
       />
       {hint ? (
         <p
-          className={`pointer-events-none absolute bottom-8 left-1/2 z-[1] -translate-x-1/2 text-[11px] uppercase tracking-[0.14em] text-white transition-opacity duration-500 ${
+          className={`absolute bottom-8 left-1/2 z-[1] -translate-x-1/2 text-[11px] uppercase tracking-[0.14em] text-white transition-opacity duration-500 ${
             hintGone ? 'opacity-0' : 'opacity-90'
           }`}
           style={{ textShadow: '0 1px 8px rgba(0,0,0,0.4)' }}
