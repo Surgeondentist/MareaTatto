@@ -1,4 +1,26 @@
 {
+  "rewrites": [
+    {
+      "source": "/beneficio-expresion.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/beneficio-psicologico.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/beneficio-sanacion.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ],
   "redirects": [
     {
       "source": "/benficio-psicologico.html",
