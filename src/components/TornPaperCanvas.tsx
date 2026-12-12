@@ -9,30 +9,21 @@ type TornPaperCanvasProps = {
   hint?: string
 }
 
-/** Solo móvil estrecho / reduced-motion. Desktop (aunque tenga touch) usa WebGL. */
-function useMobileStaticHero() {
-  const [mobile, setMobile] = useState(() => {
-    if (typeof window === 'undefined') return true
-    return (
-      window.matchMedia('(max-width: 767px)').matches ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
   })
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)')
-    const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setMobile(mq.matches || mqReduce.matches)
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setReduced(mq.matches)
     sync()
     mq.addEventListener('change', sync)
-    mqReduce.addEventListener('change', sync)
-    return () => {
-      mq.removeEventListener('change', sync)
-      mqReduce.removeEventListener('change', sync)
-    }
+    return () => mq.removeEventListener('change', sync)
   }, [])
 
-  return mobile
+  return reduced
 }
 
 /** Rasgado CSS nítido en móvil — object-cover, sin WebGL, sin capturar touch. */
@@ -98,10 +89,10 @@ export function TornPaperCanvas({
   const wrapRef = useRef<HTMLDivElement>(null)
   const [fallback, setFallback] = useState(false)
   const [hintGone, setHintGone] = useState(false)
-  const mobileStatic = useMobileStaticHero()
+  const reduced = useReducedMotion()
 
   useEffect(() => {
-    if (mobileStatic) return
+    if (reduced) return
     const canvas = canvasRef.current
     if (!canvas) return
 
@@ -115,9 +106,9 @@ export function TornPaperCanvas({
     })
 
     return () => handle.destroy()
-  }, [mobileStatic, paperSrc, underSrc, handSrc])
+  }, [reduced, paperSrc, underSrc, handSrc])
 
-  if (mobileStatic || fallback) {
+  if (reduced || fallback) {
     return (
       <div
         ref={wrapRef}

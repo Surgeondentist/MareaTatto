@@ -64,11 +64,13 @@ const FRAG = `
   }
 
   vec2 coverUV(vec2 uv, float texAspect, float zoom, vec2 shift) {
+    // object-fit: cover — multiplica (no divide) para recortar sin estirar
     float viewAspect = u_res.x / max(u_res.y, 1.0);
+    float safeTex = max(texAspect, 0.01);
     vec2 scale = vec2(1.0);
-    if (viewAspect > texAspect) scale.y = texAspect / viewAspect;
-    else scale.x = viewAspect / texAspect;
-    return (uv - 0.5) / (scale * zoom) + 0.5 + shift;
+    if (viewAspect > safeTex) scale.y = safeTex / viewAspect;
+    else scale.x = viewAspect / safeTex;
+    return (uv - 0.5) * scale / max(zoom, 0.01) + 0.5 + shift;
   }
 
   float tearField(vec2 p) {
@@ -356,8 +358,7 @@ export function createTornPaper(
   }
 
   function onPointerMove(e: PointerEvent) {
-    // Solo ratón fino: no interferir con touch/scroll
-    if (e.pointerType === 'touch') return
+    // Touch incluido: listeners pasivos en window, el canvas no captura el gesto
     if (!isOverCanvas(e.clientX, e.clientY)) {
       pointer.active = 0
       lastTearPos = null
@@ -390,7 +391,6 @@ export function createTornPaper(
   }
 
   function onPointerDown(e: PointerEvent) {
-    if (e.pointerType === 'touch') return
     if (reduced || !isOverCanvas(e.clientX, e.clientY)) return
     const pt = toShaderPoint(e.clientX, e.clientY)
     addTear(pt.x, pt.y, CLICK_LIFE)
